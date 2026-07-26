@@ -255,9 +255,254 @@ Flujo **distinto** al `pedido.creado` de Redis. Cuando una reserva de stock deja
 ---
 
 ## 🔵 Avance 3 — Seguridad, observabilidad e integración (FINAL) · `tag v3-final`
-*(pendiente — se documentará en el corte final)*
+
+### 🔐 Autenticación JWT
+Se implementó autenticación basada en tokens JWT en el API Gateway para proteger el acceso a los microservicios.
+
+**Endpoint de login:**
+- `POST /auth/login` — recibe `{username, password}` y devuelve `{access_token}`
+- Credenciales de demo: `admin/admin` (rol: admin), `user/user` (rol: user)
+
+**Flujo JWT:**
+1. El cliente envía credenciales a `/auth/login`
+2. El Gateway valida las credenciales y genera un JWT con payload: `{username, sub, role}`
+3. El cliente incluye el token en el header `Authorization: Bearer <token>` en peticiones subsiguientes
+4. El `JwtAuthGuard` valida el token en cada petición protegida
+5. El token expira según `JWT_EXPIRES_IN` (default: 1h)
+
+**Evidencia:**
+
+![Login exitoso y token generado](docs/avance3/avance3-login-token.png)
+
+### 🛡️ Autorización con Guard
+Se implementó un sistema de Guards en NestJS para proteger las rutas del Gateway.
+
+**JwtAuthGuard:**
+- Valida el token JWT en el header `Authorization: Bearer <token>`
+- Retorna `401 Unauthorized` si no hay token o es inválido
+- Usa el decorador `@Public()` para marcar rutas que no requieren autenticación (ej: `/auth/login`)
+
+**RolesGuard:**
+- Valida que el usuario tenga el rol requerido
+- Retorna `403 Forbidden` si no tiene permisos
+- Usa el decorador `@Roles('admin')` para requerir roles específicos
+
+**Rutas protegidas:**
+- `GET /api/pedidos` — requiere autenticación (401 sin token)
+- `POST /api/pedidos` — requiere autenticación (401 sin token)
+- `GET /api/productos` — requiere autenticación (401 sin token)
+- `GET /api/grpc/productos/:id` — requiere autenticación (401 sin token)
+
+**Evidencia:**
+
+![Ruta protegida sin token (401)](docs/avance3/avance3-ruta-sin-token-401.png)
+
+![Ruta protegida con token (200)](docs/avance3/avance3-ruta-con-token-200.png)
+
+### 📊 Observabilidad con Sentry
+Se integró Sentry para capturar errores y eventos relevantes en todos los microservicios.
+
+**Configuración:**
+- Variable de entorno: `SENTRY_DSN` (opcional, si está vacío no se inicializa)
+- Inicialización en `main.ts` de cada microservicio
+- Environment: `NODE_ENV` (default: `production`)
+- `tracesSampleRate: 1.0` para capturar todos los traces
+
+**Microservicios con Sentry:**
+- Gateway (`apps/gateway`)
+- Pedidos (`apps/pedidos`)
+- Productos (`apps/productos`)
+- Notificaciones (`apps/notificaciones`)
+
+**Qué se registra:**
+- Errores no controlados
+- Excepciones de microservicios
+- Eventos de negocio relevantes
+
+**Evidencia:**
+
+![Panel de Sentry](docs/avance3/avance3-sentry-panel.png)
+
+
+### 🔌 Integración final
+Todos los microservicios y transportes funcionan juntos desde el Gateway:
+
+**Transportes integrados:**
+- **TCP:** Gateway → Pedidos → Productos (síncrono)
+- **gRPC:** Gateway → Productos (lectura con contrato)
+- **Redis Pub/Sub:** Pedidos → Notificaciones (evento `pedido.creado`)
+- **RabbitMQ:** Productos → Notificaciones (cola `stock.bajo`)
+
+**Operación integrada de ejemplo:**
+1. Cliente hace login: `POST /auth/login` → obtiene JWT
+2. Cliente crea pedido con token: `POST /api/pedidos` con `Authorization: Bearer <token>`
+3. Gateway valida token → llama a Pedidos por TCP
+4. Pedidos valida stock con Productos por TCP (síncrono)
+5. Pedidos publica evento `pedido.creado` en Redis (asíncrono)
+6. Notificaciones consume evento de Redis
+7. Si stock bajo, Productos publica en RabbitMQ
+8. Notificaciones consume cola de RabbitMQ
+
+**Evidencia:**
+
+![Sistema integrado - creación de pedido](docs/avance3/avance3-sistema-integrado.png)
+
+![gRPC con autenticación](docs/avance3/avance3-grpc-con-autenticacion.png)
+
+### 🏗️ Diagrama final del sistema integrado
+
+```mermaid
+flowchart LR
+    Cliente((Cliente))
+
+    subgraph Seguridad["Seguridad (Avance 3)"]
+        JWT[JWT Auth]
+        GUARD[Guards]
+    end
+
+    subgraph Gateway["API Gateway"]
+        GW[API Gateway]
+    end
+
+    subgraph Microservicios["Microservicios"]
+        PED[MS Pedidos]
+        PROD[MS Productos]
+        NOTIF[MS Notificaciones]
+    end
+
+    subgraph Transportes["Transportes"]
+        TCP[TCP]
+        GRPC[gRPC]
+        REDIS[Redis Pub/Sub]
+        RMQ[RabbitMQ]
+    end
+
+    subgraph Observabilidad["Observabilidad (Avance 3)"]
+        SENTRY[Sentry]
+    end
+
+    subgraph Datos["Datos"]
+        DB[(PostgreSQL)]
+    end
+
+    Cliente -->|"1. Login /auth/login"| JWT
+    JWT -->|"2. Token JWT"| Cliente
+    Cliente -->|"3. API con token"| GUARD
+    GUARD -->|"4. Validado"| GW
+
+    GW -->|"TCP"| PED
+    GW -->|"gRPC"| PROD
+    PED -->|"TCP"| PROD
+    PED -->|"Redis"| REDIS
+    REDIS -->|"Evento"| NOTIF
+    PROD -->|"RabbitMQ"| RMQ
+    RMQ -->|"Cola"| NOTIF
+
+    PED -.->|TypeORM| DB
+    PROD -.->|TypeORM| DB
+
+    GW -.->|Logs| SENTRY
+    PED -.->|Logs| SENTRY
+    PROD -.->|Logs| SENTRY
+    NOTIF -.->|Logs| SENTRY
+```
+
+### 🗂️ Kanban (Avance 3)
+[github.com/users/davidcepeda1/projects/1](https://github.com/users/davidcepeda1/projects/1) — tarjetas de `avance-3` (JWT, Guard, Sentry, integración final, documentación) movidas a **Hecho**.
+
+![Tablero Kanban Avance 3](docs/kanban-avance3.png)
+
+---
+
+## 🎤 Defensa (Exposición ante jurado)
+
+### Guion de exposición
+**Sugerido: 8–10 diapositivas + demo en vivo (10–12 min)**
+
+1. **Portada:** sistema, integrantes, roles
+2. **Problema y dominio del MVP** (30 s)
+3. **Arquitectura general** (diagrama final)
+4. **Avance 1 — Latencia y acoplamiento:** síncrono vs asíncrono, hallazgo con la tabla
+5. **Avance 2 — Comunicación:** gRPC + segundo transporte + manejo de excepciones (tabla comparativa)
+6. **Avance 3 — Seguridad y observabilidad:** JWT/Guard + Sentry
+7. **Temas de clase aplicados:** patrones, SOLID, transportes, excepciones (1 slide)
+8. **DEMO EN VIVO** (runbook abajo)
+9. **Conclusiones y aprendizajes**
+10. **Cierre / Q&A**
+
+### Runbook de la demo (ensayado)
+```bash
+# 1. Levantar el sistema
+docker compose -f docs/curso/docker-compose.final.yml up -d --build
+
+# 2. Ver servicios
+docker compose -f docs/curso/docker-compose.final.yml ps
+
+# 3. Login y obtener token JWT
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}'
+# Copiar el access_token de la respuesta
+
+# 4. Probar ruta protegida SIN token (debe dar 401)
+curl http://localhost:3000/api/pedidos
+
+# 5. Probar ruta protegida CON token (debe dar 200)
+curl http://localhost:3000/api/pedidos \
+  -H "Authorization: Bearer <token_copiado>"
+
+# 6. Operación integrada: crear pedido (atraviesa TCP/gRPC/eventos)
+curl -X POST http://localhost:3000/api/pedidos \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token_copiado>" \
+  -d '{"productoId":"<uuid>","cantidad":1}'
+
+# 7. Provar gRPC con autenticación
+curl http://localhost:3000/api/grpc/productos/<uuid> \
+  -H "Authorization: Bearer <token_copiado>"
+
+# 8. Provocar un error y mostrarlo en Sentry (si está configurado)
+# Ejemplo: crear pedido con producto inexistente
+```
+
+### Preguntas probables del jurado (preparadas)
+
+**¿Qué información viaja dentro de un JWT y cómo se valida?**
+- El JWT contiene un payload con `{username, sub, role}` y metadata (exp, iat)
+- Se valida usando el `JWT_SECRET` compartido y verificando la firma
+- El `JwtStrategy` de Passport extrae y valida el token del header `Authorization: Bearer`
+
+**¿Qué hace un Guard en NestJS y en qué se diferencia de un middleware?**
+- Un Guard es un decorador que determina si una petición puede proceder basado en lógica de autorización
+- A diferencia de un middleware, un Guard tiene acceso al `ExecutionContext` completo y puede ejecutarse después de los pipes
+- Puede acceder a información del controlador y del handler específico
+
+**¿Cuál es la diferencia entre autenticación y autorización?**
+- **Autenticación:** verificar quién es el usuario (login, JWT)
+- **Autorización:** verificar qué puede hacer el usuario (roles, permisos)
+- En nuestro sistema: JWT autentica, RolesGuard autoriza
+
+**¿Por qué eligieron gRPC para ese salto y no TCP/eventos?**
+- gRPC es ideal para comunicación interna estable donde se necesita un contrato tipado
+- Más eficiente que TCP (binario, HTTP/2) y más estructurado que eventos
+- Perfecto para operaciones de lectura donde el cliente necesita la respuesta ya
+
+**¿En qué se diferencian los transportes que usaron (TCP, Redis, RabbitMQ, gRPC)?**
+- **TCP:** síncrono, petición-respuesta, para cuando necesitas respuesta ya
+- **gRPC:** síncrono, con contrato tipado, más eficiente, para comunicación interna
+- **Redis Pub/Sub:** asíncrono, fire-and-forget, para notificaciones best-effort
+- **RabbitMQ:** asíncrono, cola durable, para mensajes que no deben perderse
+
+**¿Para qué sirve Sentry y qué registran ahí?**
+- Sentry es una plataforma de observabilidad para monitorear errores en tiempo real
+- Registramos excepciones no controladas, errores de microservicios, y eventos relevantes
+- Permite debugging proactivo y alertas cuando ocurren errores en producción
+
+**¿Qué patrones de diseño usa NestJS y cuáles agregaron ustedes?**
+- **NestJS:** Inyección de dependencias, módulos, guards, interceptors, pipes
+- **Agregados:** API Gateway, Proxy (ClientProxy), Publisher/Subscriber, Message Queue, Contrato/RPC (gRPC), Exception Filters
 
 ---
 
 ## 🏷️ Tags de entrega
-- `v1-avance1` — 2026-07-14 · `v2-avance2` — 2026-07-23 · `v3-final` — <<pendiente>>
+- `v1-avance1` — 2026-07-14 · `v2-avance2` — 2026-07-23 · `v3-final` — 2026-07-26

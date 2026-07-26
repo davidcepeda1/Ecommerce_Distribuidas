@@ -1,7 +1,17 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import * as Sentry from '@sentry/node';
 
 async function bootstrap() {
+  // Inicializar Sentry si SENTRY_DSN está configurado
+  if (process.env.SENTRY_DSN) {
+    Sentry.init({
+      dsn: process.env.SENTRY_DSN,
+      environment: process.env.NODE_ENV || 'production',
+      tracesSampleRate: 1.0,
+    });
+  }
+
   const app = await NestFactory.create(AppModule);
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
   // eslint-disable-next-line no-console

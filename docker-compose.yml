@@ -1,6 +1,6 @@
 # =============================================================================
-#  docker-compose.yml — MVP Avance 1 (Tarea 1)
-#  Gateway + 3 microservicios + Redis (eventos) + Postgres.
+#  docker-compose.yml — MVP Avance 1 + 2 + 3 (Tarea 1 + 2 + 3)
+#  Gateway + 3 microservicios + Redis (eventos) + RabbitMQ + gRPC + JWT + Sentry.
 #
 #  Levantar:   docker compose up -d --build
 #  Ver:        docker compose ps
@@ -62,6 +62,7 @@ services:
       # Simula trabajo real downstream (ej. consultar inventario externo).
       # Sin esto, el round-trip TCP local (~1-2ms) no deja ver la acumulación.
       LATENCIA_SIMULADA_MS: ${PRODUCTOS_LATENCIA_MS}
+      SENTRY_DSN: ${SENTRY_DSN}                  # Observabilidad (Avance 3)
     ports:
       - "${PRODUCTOS_PORT}:${PRODUCTOS_PORT}"
       - "${PRODUCTOS_GRPC_PORT}:${PRODUCTOS_GRPC_PORT}"    # TCP + gRPC
@@ -88,6 +89,8 @@ services:
       SVC_PRODUCTOS_PORT: ${PRODUCTOS_PORT}
       REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
+      GRPC_PRODUCTOS_URL: ${GRPC_PRODUCTOS_URL}   # cliente gRPC (Avance 2)
+      SENTRY_DSN: ${SENTRY_DSN}                    # Observabilidad (Avance 3)
     ports:
       - "${PEDIDOS_EXTERNAL_PORT}:${PEDIDOS_PORT}"                 # puerto TCP expuesto solo para depurar
     depends_on:
@@ -111,6 +114,7 @@ services:
       # Simula trabajo real de envío (email/push). No afecta al emisor porque
       # este microservicio se consume vía evento, no vía espera síncrona.
       LATENCIA_SIMULADA_MS: ${NOTIFICACIONES_LATENCIA_MS}
+      SENTRY_DSN: ${SENTRY_DSN}       # Observabilidad (Avance 3)
     depends_on:
       redis:
         condition: service_started
@@ -130,6 +134,9 @@ services:
       SVC_PRODUCTOS_HOST: ${SVC_PRODUCTOS_HOST}
       SVC_PRODUCTOS_PORT: ${PRODUCTOS_PORT}
       GRPC_PRODUCTOS_URL: ${GRPC_PRODUCTOS_URL}            # cliente gRPC (Avance 2)
+      JWT_SECRET: ${JWT_SECRET}                             # Autenticación JWT (Avance 3)
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}                     # Expiración JWT (Avance 3)
+      SENTRY_DSN: ${SENTRY_DSN}                             # Observabilidad (Avance 3)
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"                 # el sistema se prueba en http://localhost:3000
     depends_on:

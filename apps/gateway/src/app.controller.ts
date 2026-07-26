@@ -2,6 +2,7 @@ import { Body, Controller, Get, Inject, OnModuleInit, Param, Post, UsePipes, Val
 import { ClientGrpc, ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
+import { Public } from './auth/decorators/public.decorator';
 
 interface ProductoResponse {
   id: string;

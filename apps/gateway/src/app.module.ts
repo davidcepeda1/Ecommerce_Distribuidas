@@ -1,12 +1,16 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { join } from 'path';
 import { AppController } from './app.controller';
 import { MicroserviceExceptionFilter } from './microservice-exception.filter';
+import { AuthModule } from './auth/auth.module';
+import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { RolesGuard } from './auth/roles.guard';
 
 @Module({
   imports: [
+    AuthModule,
     ClientsModule.register([
       {
         name: 'PEDIDOS_TCP',
@@ -37,6 +41,10 @@ import { MicroserviceExceptionFilter } from './microservice-exception.filter';
     ]),
   ],
   controllers: [AppController],
-  providers: [{ provide: APP_FILTER, useClass: MicroserviceExceptionFilter }],
+  providers: [
+    { provide: APP_FILTER, useClass: MicroserviceExceptionFilter },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
 export class AppModule {}
