@@ -64,17 +64,25 @@ export class PedidosService {
   }
 
   /**
-   * Camino asíncrono "puro" (Redis): el emisor publica el evento y responde
-   * de inmediato, SIN esperar ningún salto TCP síncrono. Se usa para
-   * comparar en el benchmark contra crear() y evidenciar que no acumula
-   * la latencia de saltos downstream.
+   * Camino asíncrono "puro" (Redis): persiste el pedido en estado PENDIENTE
+   * y publica el evento, SIN esperar ningún salto TCP síncrono. Hace el mismo
+   * trabajo local que crear() (validación + escritura en BD): la única
+   * diferencia frente al camino síncrono es NO esperar al downstream, así el
+   * benchmark compara asincronía y no cantidad de trabajo.
    */
-  async crearAsync(dto: CreatePedidoDto): Promise<{ aceptado: boolean; mensaje: string }> {
-    this.eventosClient.emit('pedido.creado', {
-      pedidoId: undefined,
+  async crearAsync(dto: CreatePedidoDto): Promise<Pedido> {
+    const pedido = this.pedidoRepo.create({
       productoId: dto.productoId,
       cantidad: dto.cantidad,
+      estado: EstadoPedido.PENDIENTE,
     });
-    return { aceptado: true, mensaje: 'Pedido aceptado, procesándose de forma asíncrona' };
+    const guardado = await this.pedidoRepo.save(pedido);
+
+    this.eventosClient.emit('pedido.creado', {
+      pedidoId: guardado.id,
+      productoId: guardado.productoId,
+      cantidad: guardado.cantidad,
+    });
+    return guardado;
   }
 }
