@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 export enum EstadoPedido {
+  PENDIENTE = 'PENDIENTE',
   CONFIRMADO = 'CONFIRMADO',
   RECHAZADO = 'RECHAZADO',
 }
