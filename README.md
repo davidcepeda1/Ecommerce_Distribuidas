@@ -44,7 +44,7 @@ curl -X POST http://localhost:3000/api/pedidos \
   -d '{"productoId": "<uuid-de-producto>", "cantidad": 1}'
 ```
 
-Crear un pedido por el camino asíncrono (solo publica el evento, no valida stock ni persiste):
+Crear un pedido por el camino asíncrono (persiste el pedido en estado `PENDIENTE` y publica el evento, sin esperar al downstream):
 ```bash
 curl -X POST http://localhost:3000/api/pedidos/async \
   -H "Content-Type: application/json" \
@@ -70,7 +70,7 @@ flowchart LR
 
         Cliente -->|"HTTP POST /api/pedidos"| GW1
         GW1 -->|"TCP: pedidos.crear"| PED1
-        PED1 -->|"TCP: productos.verificarYReservarStock\n(espera respuesta)"| PROD1
+        PED1 -->|"TCP: productos.verificarYReservarStock<br/>(espera respuesta)"| PROD1
         PROD1 -->|"TCP: StockReservado / RpcException"| PED1
         PED1 -->|"TCP: PedidoCreado / RpcException"| GW1
         GW1 -->|"HTTP 201 / 409 / 503"| Cliente
@@ -102,7 +102,7 @@ flowchart LR
         GW3[API Gateway]
         PROD3[MS Productos]
 
-        Cliente -->|"HTTP GET /api/productos/:id"| GW3
+        Cliente -->|"HTTP GET /api/grpc/productos/:id"| GW3
         GW3 -->|"gRPC ObtenerProducto"| PROD3
         PROD3 -->|"ProductoResponse"| GW3
         GW3 -->|"HTTP 200 / 404"| Cliente
@@ -112,10 +112,10 @@ flowchart LR
     PROD1 -.->|TypeORM| DB
 ```
 
-**Nota:** en la implementación real, `POST /api/pedidos` ejecuta *ambos* caminos en una sola operación de negocio: espera el salto síncrono a Productos (reserva de stock) y, tras confirmar, publica el evento asíncrono a Notificaciones sin esperarlo. El endpoint `POST /api/pedidos/async` existe además como una variante puramente asíncrona (sin validación de stock), usada para poder **medir y comparar de forma aislada** la latencia de cada camino en el benchmark.
+**Nota:** en la implementación real, `POST /api/pedidos` ejecuta *ambos* caminos en una sola operación de negocio: espera el salto síncrono a Productos (reserva de stock) y, tras confirmar, publica el evento asíncrono a Notificaciones sin esperarlo. El endpoint `POST /api/pedidos/async` existe además como variante puramente asíncrona para **medir y comparar de forma aislada** la latencia de cada camino: persiste el pedido en estado `PENDIENTE` y publica el evento — es decir, hace el **mismo trabajo local** que el camino síncrono (validación + escritura en BD + publicación); la única diferencia entre ambos es **esperar o no al downstream**, de modo que el benchmark compara asincronía y no cantidad de trabajo.
 
 ## 🧭 Metodología
-- **Kanban:** [GitHub Projects](https://github.com/users/davidcepeda1/projects/1) (captura: `docs/kanban-avance1.png`).
+- **Kanban:** [GitHub Projects](https://github.com/users/davidcepeda1/projects/1) (capturas por avance: `docs/kanban-avance1.png`, `docs/kanban-avance2.png`).
 - **Ramificación:** GitHub Flow — `main` protegida, ramas `feat/…`, `fix/…`, `docs/…`, Pull Requests revisados por otro integrante, tags por avance (`v1-avance1`, `v2-avance2`, `v3-final`).
 - **Commits semánticos:** Conventional Commits (`tipo(alcance): descripción`).
 
@@ -145,8 +145,10 @@ Para hacer medible la diferencia en una red Docker local (donde un round-trip TC
 ### 📈 Latencia (con `benchmark.js`, 200 peticiones por camino)
 | Camino | Promedio (ms) | p95 (ms) | Máx (ms) |
 |---|---|---|---|
-| Síncrono (`POST /api/pedidos`) | 110.57 | 119.00 | 332.00 |
-| Asíncrono (`POST /api/pedidos/async`) | 5.96 | 7.00 | 81.00 |
+| Síncrono (`POST /api/pedidos`) | 94.48 | 98.00 | 351.00 |
+| Asíncrono (`POST /api/pedidos/async`) | 6.75 | 9.00 | 71.00 |
+
+> Medición re-ejecutada tras igualar el trabajo de ambos caminos (`crearAsync` ahora persiste el pedido en `PENDIENTE`): la diferencia observada corresponde únicamente a la espera del downstream, no a distinta cantidad de trabajo (corrección metodológica de la retroalimentación del Avance 1).
 
 Comandos usados (ver `docs/bench-sincrono.txt` y `docs/bench-asincrono.txt`):
 ```bash
@@ -178,7 +180,7 @@ Evidencia completa en `docs/prueba-caida.txt` (agregar capturas de pantalla equi
 
 
 ### 🧠 Análisis
-La latencia se **acumula** en el camino síncrono porque cada salto TCP es una espera bloqueante encadenada: el Gateway no responde hasta que Pedidos responde, y Pedidos no responde hasta que Productos responde. El tiempo total observado (~110ms de promedio) es aproximadamente la suma del trabajo simulado en Productos (80ms) más el overhead real de dos saltos TCP, serialización y las escrituras en Postgres — cada eslabón añade su propio tiempo al total, y ese total es lo que finalmente percibe el cliente.
+La latencia se **acumula** en el camino síncrono porque cada salto TCP es una espera bloqueante encadenada: el Gateway no responde hasta que Pedidos responde, y Pedidos no responde hasta que Productos responde. El tiempo total observado (~94ms de promedio) es aproximadamente la suma del trabajo simulado en Productos (80ms) más el overhead real de dos saltos TCP, serialización y las escrituras en Postgres — cada eslabón añade su propio tiempo al total, y ese total es lo que finalmente percibe el cliente.
 
 El **acoplamiento temporal** es la dependencia de que *todos* los servicios de una cadena síncrona estén vivos y respondiendo *al mismo tiempo* para que la operación complete con éxito: si Productos cae, toda la petición de Pedidos falla, aunque Pedidos y el Gateway estén perfectamente sanos. Esto se evidenció directamente con el `503` del Escenario 1. El camino asíncrono rompe esta dependencia: Pedidos publica el evento y continúa sin preguntar si hay algún consumidor vivo del otro lado — por eso, apagar Notificaciones no afecta en absoluto la respuesta al cliente (Escenario 2), y ese es exactamente el desacople que se buscaba demostrar.
 
@@ -258,4 +260,4 @@ Flujo **distinto** al `pedido.creado` de Redis. Cuando una reserva de stock deja
 ---
 
 ## 🏷️ Tags de entrega
-- `v1-avance1` — 2026-07-14 · `v2-avance2` — 2026-07-16 · `v3-final` — <<pendiente>>
+- `v1-avance1` — 2026-07-14 · `v2-avance2` — 2026-07-23 · `v3-final` — <<pendiente>>
