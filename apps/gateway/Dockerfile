@@ -1,10 +1,11 @@
 FROM node:22-alpine
 WORKDIR /workspace
 RUN corepack enable
-COPY pnpm-workspace.yaml package.json ./
+# Lockfile + frozen-lockfile: builds reproducibles (mismas versiones que en el repo).
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY proto ./proto
 COPY apps/gateway ./apps/gateway
-RUN pnpm install --filter gateway...
+RUN pnpm install --frozen-lockfile --filter gateway...
 WORKDIR /workspace/apps/gateway
 RUN pnpm build
 ENV NODE_ENV=production
