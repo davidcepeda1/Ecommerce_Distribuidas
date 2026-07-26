@@ -13,7 +13,7 @@ import { MicroserviceExceptionFilter } from './microservice-exception.filter';
         transport: Transport.TCP,
         options: {
           host: process.env.SVC_PEDIDOS_HOST ?? 'localhost',
-          port: Number(process.env.SVC_PEDIDOS_PORT ?? 3000),
+          port: Number(process.env.SVC_PEDIDOS_PORT ?? 3005),
         },
       },
       {
