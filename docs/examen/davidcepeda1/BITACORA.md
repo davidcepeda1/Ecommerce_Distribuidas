@@ -12,8 +12,8 @@
 | **Actividad asignada** | D — Observabilidad con contexto en un microservicio (variante: mi repo ya tenía Sentry en los 4 servicios) |
 | **Rama** | `exam/davidcepeda1` |
 | **Tag** | `examen-davidcepeda1` |
-| **Pull Request** | *(pendiente — se agrega al abrir el PR)* |
-| **Tarjeta Kanban** | *(pendiente — se agrega al crearla)* |
+| **Pull Request** | https://github.com/davidcepeda1/Ecommerce_Distribuidas/pull/40 |
+| **Tarjeta Kanban** | *(pendiente — la agrega David en GitHub Projects)* |
 | **¿Hiciste el Paso 0?** | No — Sentry ya existía inicializado en `apps/productos/src/main.ts:10` (y en los otros 3 servicios) desde el Avance 3, antes de empezar esta actividad. |
 
 ---
