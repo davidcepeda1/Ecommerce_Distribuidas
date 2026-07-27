@@ -29,7 +29,7 @@ export class PedidosService {
   async crear(dto: CreatePedidoDto): Promise<Pedido> {
     const resultado = await firstValueFrom(
       this.productosClient.send('productos.verificarYReservarStock', dto).pipe(
-        timeout(5000),
+        timeout(500),
         catchError((err) => {
           this.logger.error(`Fallo al contactar MS Productos: ${err.message ?? err}`);
           throw new RpcException({
