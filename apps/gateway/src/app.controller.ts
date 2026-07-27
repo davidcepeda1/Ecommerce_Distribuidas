@@ -1,8 +1,12 @@
-import { Body, Controller, Get, Inject, OnModuleInit, Param, Post, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Inject, OnModuleInit, Param, Post, Req, UsePipes, ValidationPipe } from '@nestjs/common';
 import { ClientGrpc, ClientProxy } from '@nestjs/microservices';
+import { Request } from 'express';
+import { randomUUID } from 'crypto';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { Public } from './auth/decorators/public.decorator';
+
+type RequestConCorrelacion = Request & { requestId?: string };
 
 interface ProductoResponse {
   id: string;
@@ -30,18 +34,25 @@ export class AppController implements OnModuleInit {
   }
 
   // Camino A — síncrono: Gateway --TCP--> Pedidos --TCP--> Productos (espera respuesta).
+  // Examen final (Actividad D): se genera un request_id aquí y se reenvía
+  // dentro del payload TCP para poder correlacionar en Sentry un error de
+  // Pedidos/Productos con la petición HTTP que lo originó.
   @Post('pedidos')
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
-  crearPedido(@Body() dto: CreatePedidoDto) {
-    return firstValueFrom(this.pedidosClient.send('pedidos.crear', dto));
+  crearPedido(@Body() dto: CreatePedidoDto, @Req() req: RequestConCorrelacion) {
+    const requestId = randomUUID();
+    req.requestId = requestId; // leído por MicroserviceExceptionFilter si esta petición falla
+    return firstValueFrom(this.pedidosClient.send('pedidos.crear', { ...dto, requestId }));
   }
 
   // Camino B — asíncrono: Gateway --TCP--> Pedidos, que solo publica el
   // evento en Redis y responde sin esperar a MS Notificaciones.
   @Post('pedidos/async')
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
-  crearPedidoAsync(@Body() dto: CreatePedidoDto) {
-    return firstValueFrom(this.pedidosClient.send('pedidos.crearAsync', dto));
+  crearPedidoAsync(@Body() dto: CreatePedidoDto, @Req() req: RequestConCorrelacion) {
+    const requestId = randomUUID();
+    req.requestId = requestId;
+    return firstValueFrom(this.pedidosClient.send('pedidos.crearAsync', { ...dto, requestId }));
   }
 
   @Get('pedidos')

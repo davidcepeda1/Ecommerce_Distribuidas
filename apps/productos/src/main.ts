@@ -11,6 +11,14 @@ async function bootstrap() {
       dsn: process.env.SENTRY_DSN,
       environment: process.env.NODE_ENV || 'production',
       tracesSampleRate: 1.0,
+      // Examen final (Actividad D): nunca deben viajar datos sensibles a Sentry.
+      beforeSend(event) {
+        if (event.request?.headers) {
+          delete (event.request.headers as Record<string, unknown>)['authorization'];
+          delete (event.request.headers as Record<string, unknown>)['cookie'];
+        }
+        return event;
+      },
     });
   }
 
