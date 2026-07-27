@@ -54,10 +54,13 @@ export class PedidosService {
     // Camino asíncrono (Redis): se publica el evento y NO se espera a que
     // MS Notificaciones lo procese. Si Notificaciones está caído, este
     // pedido igual se crea con éxito.
+    // requestId se reenvía para que Notificaciones pueda correlacionar en
+    // Sentry un fallo suyo con la petición que originó el pedido (Actividad D).
     this.eventosClient.emit('pedido.creado', {
       pedidoId: guardado.id,
       productoId: guardado.productoId,
       cantidad: guardado.cantidad,
+      requestId: dto.requestId,
     });
 
     return guardado;
@@ -82,6 +85,7 @@ export class PedidosService {
       pedidoId: guardado.id,
       productoId: guardado.productoId,
       cantidad: guardado.cantidad,
+      requestId: dto.requestId,
     });
     return guardado;
   }

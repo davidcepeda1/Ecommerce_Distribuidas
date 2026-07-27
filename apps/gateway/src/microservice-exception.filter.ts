@@ -1,5 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import * as Sentry from '@sentry/node';
 
 /**
@@ -14,6 +14,8 @@ export class MicroserviceExceptionFilter implements ExceptionFilter {
   catch(exception: any, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();
+    const req = ctx.getRequest<Request & { requestId?: string }>();
+    const requestId = req?.requestId;
 
     if (exception instanceof HttpException) {
       return res.status(exception.getStatus()).json(exception.getResponse());
@@ -25,7 +27,7 @@ export class MicroserviceExceptionFilter implements ExceptionFilter {
       const grpcMsg = exception.details ?? exception.message ?? 'Error en llamada gRPC';
       if (grpcStatus >= 500) {
         this.logger.error(`gRPC ${exception.code} - ${grpcMsg}`);
-        Sentry.captureException(exception); // <-- nuevo
+        this.capturarEnSentry(exception, 'grpc', requestId, req?.originalUrl);
       }
       return res.status(grpcStatus).json({ statusCode: grpcStatus, message: grpcMsg });
     }
@@ -35,9 +37,32 @@ export class MicroserviceExceptionFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(`${status} - ${message}`, exception?.stack);
-      Sentry.captureException(exception); // <-- nuevo
+      this.capturarEnSentry(exception, 'tcp', requestId, req?.originalUrl);
     }
 
     res.status(status).json({ statusCode: status, message });
+  }
+
+  // Examen final — Actividad D: mismo convenio de tags (service/transport/
+  // request_id) que los filtros RPC de Pedidos y Productos, para poder
+  // seguir un mismo request_id a través de los 4 servicios en Sentry.
+  private capturarEnSentry(
+    exception: unknown,
+    transport: 'grpc' | 'tcp',
+    requestId: string | undefined,
+    route: string | undefined,
+  ) {
+    Sentry.withScope((scope) => {
+      scope.setTag('service', 'gateway');
+      scope.setTag('transport', transport);
+      scope.setTag('request_id', requestId ?? 'sin-correlacion');
+      scope.setContext('http', { route: route ?? 'desconocida', requestId: requestId ?? 'sin-correlacion' });
+      scope.addBreadcrumb({
+        category: 'gateway.error',
+        message: `Error propagado desde downstream (${transport})`,
+        level: 'error',
+      });
+      Sentry.captureException(exception);
+    });
   }
 }
