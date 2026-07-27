@@ -1,0 +1,42 @@
+
+> productos@1.0.0 test /home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/apps/productos
+> jest
+
+[31m[Nest] 385021  - [39m27/07/2026, 7:51:01 a. m. [31m  ERROR[39m [38;5;3m[RpcExceptionFilter] [39m[31mError: fallo simulado de base de datos
+    at Object.<anonymous> (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/apps/productos/src/rpc-exception.filter.spec.ts:35:18)
+    at Promise.then.completed (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:316:40)
+    at _runTest (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
+    at runTestInternal (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-runner@29.7.0/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-runner@29.7.0/node_modules/jest-runner/build/runTest.js:444:34)[39m
+[31m[Nest] 385021  - [39m27/07/2026, 7:51:01 a. m. [31m  ERROR[39m [38;5;3m[RpcExceptionFilter] [39m[31mError: otro fallo
+    at Object.<anonymous> (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/apps/productos/src/rpc-exception.filter.spec.ts:53:18)
+    at Promise.then.completed (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/utils.js:298:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/utils.js:231:10)
+    at _callCircusTest (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:316:40)
+    at _runTest (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:252:3)
+    at _runTestsForDescribeBlock (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:126:9)
+    at _runTestsForDescribeBlock (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:121:9)
+    at run (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/run.js:71:3)
+    at runAndTransformResultsToJestFormat (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)
+    at jestAdapter (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-circus@29.7.0/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)
+    at runTestInternal (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-runner@29.7.0/node_modules/jest-runner/build/runTest.js:367:16)
+    at runTest (/home/davidjuz/Documentos/Distribuidas/EcommerceMicroServicios/node_modules/.pnpm/jest-runner@29.7.0/node_modules/jest-runner/build/runTest.js:444:34)[39m
+PASS src/rpc-exception.filter.spec.ts
+  RpcExceptionFilter (Productos)
+    ✓ captura en Sentry una excepción no controlada, con service=productos y el request_id del payload (9 ms)
+    ✓ etiqueta request_id como "sin-correlacion" cuando el payload no lo trae (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        2.578 s, estimated 3 s
+Ran all test suites.
