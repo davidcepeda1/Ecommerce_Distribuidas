@@ -1,27 +1,58 @@
-=== 1. ANTES — ruta protegida con token valido ===
-c-75be-4b3b-acfd-2c333b99d4d7","nombre":"Cargador USB-C (demo stock bajo)","precio":"12.50","stock":3},{"id":"db052417-56cd-4c38-a53e-b9db08b3cfdc","nombre":"Producto Benchmark","precio":"9.99","stock":999799}]
+===============================================================
+ EVIDENCIA — Actividad A: revocacion de sesion JWT (logout real)
+ Zaith Manangon (@zmanangon09) · rama exam/zmanangon09
+ Todas las llamadas usan EL MISMO token salvo donde se indica.
+===============================================================
+
+--- 0. LOGIN: el token ahora incluye el claim jti ---------------
+$ curl -X POST /auth/login -d '{"username":"admin","password":"admin"}'
+payload decodificado:
+{
+  "username": "admin",
+  "sub": "1",
+  "role": "admin",
+  "jti": "ed687aa6-ec06-4d69-8f1f-ce146e29edc7",
+  "iat": 1785157991,
+  "exp": 1785161591
+}
+
+--- 1. ANTES: ruta protegida con el token -> 200 ----------------
+$ curl /api/productos -H 'Authorization: Bearer $TOKEN'
+33b99d4d7","nombre":"Cargador USB-C (demo stock bajo)","precio":"12.50","stock":3},{"id":"db052417-56cd-4c38-a53e-b9db08b3cfdc","nombre":"Producto Benchmark","precio":"9.99","stock":999799}]
 HTTP 200
 
-=== 2. LOGOUT (ruta protegida, token valido) ===
-{"mensaje":"Sesión cerrada: el token quedó revocado","expiraEnSegundos":3600}
-HTTP 201
+--- 2. LOGOUT: ruta protegida, revoca el jti -> 200 -------------
+$ curl -X POST /auth/logout -H 'Authorization: Bearer $TOKEN'
+{"mensaje":"Sesión cerrada: el token quedó revocado","expiraEnSegundos":3599}
+HTTP 200
 
-=== 3. DESPUES — MISMA peticion, MISMO token -> debe ser 401 revocado ===
+--- 3. DESPUES: LA MISMA peticion, EL MISMO token -> 401 --------
+$ curl /api/productos -H 'Authorization: Bearer $TOKEN'   (identica a la del paso 1)
 {"message":"Sesión cerrada: el token fue revocado","error":"Unauthorized","statusCode":401}
 HTTP 401
 
-=== BORDE a) logout SIN token -> 401 ===
+===============================================================
+ CASOS BORDE
+===============================================================
+
+--- a) logout SIN token -> 401 (un anonimo no puede revocar) ----
 {"message":"Unauthorized","statusCode":401}
 HTTP 401
 
-=== BORDE b) logout DOS VECES con el mismo token -> no revienta ===
+--- b) logout DOS VECES con el mismo token -> no revienta -------
+   (el guard ya lo rechaza antes de llegar al handler: idempotente)
 {"message":"Sesión cerrada: el token fue revocado","error":"Unauthorized","statusCode":401}
 HTTP 401
 
-=== BORDE c) token DISTINTO y vigente (user) sigue funcionando ===
-o stock bajo)","precio":"12.50","stock":3},{"id":"db052417-56cd-4c38-a53e-b9db08b3cfdc","nombre":"Producto Benchmark","precio":"9.99","stock":999799}]
+--- c) token DISTINTO y vigente (user) sigue funcionando -> 200 -
+   (la revocacion es por sesion/jti, no por usuario)
+jo)","precio":"12.50","stock":3},{"id":"db052417-56cd-4c38-a53e-b9db08b3cfdc","nombre":"Producto Benchmark","precio":"9.99","stock":999799}]
 HTTP 200
 
-=== d) token invalido -> mensaje DISTINTO al de revocado ===
+--- d) token invalido -> 401 con mensaje DISTINTO al de revocado -
 {"message":"Unauthorized","statusCode":401}
 HTTP 401
+
+===============================================================
+ Generado el 2026-07-27 08:13:12
+===============================================================
