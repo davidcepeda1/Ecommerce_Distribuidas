@@ -4,6 +4,7 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
+import { TokenBlacklistService } from './token-blacklist.service';
 
 @Module({
   imports: [
@@ -14,7 +15,9 @@ import { JwtStrategy } from './jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy, TokenBlacklistService],
+  // TokenBlacklistService se exporta porque el JwtAuthGuard global
+  // (app.module.ts) lo inyecta para consultar la lista de revocados.
+  exports: [AuthService, TokenBlacklistService],
 })
 export class AuthModule {}

@@ -13,6 +13,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
-    return { userId: payload.sub, username: payload.username, role: payload.role };
+    // jti y exp se propagan a req.user para que el guard pueda consultar la
+    // lista de revocados y para que /auth/logout sepa qué TTL aplicar.
+    return {
+      userId: payload.sub,
+      username: payload.username,
+      role: payload.role,
+      jti: payload.jti,
+      exp: payload.exp,
+    };
   }
 }
