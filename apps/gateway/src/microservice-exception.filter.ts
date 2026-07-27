@@ -31,11 +31,11 @@ export class MicroserviceExceptionFilter implements ExceptionFilter {
     }
 
     const status = typeof exception?.status === 'number' ? exception.status : 500;
-    const message = exception?.message ?? 'Error inesperado en el sistema';
+    const message = status >= 500 ? 'Error inesperado en el sistema' : (exception?.message ?? 'Error inesperado en el sistema');
 
     if (status >= 500) {
-      this.logger.error(`${status} - ${message}`, exception?.stack);
-      Sentry.captureException(exception); // <-- nuevo
+      this.logger.error(exception?.message ?? 'sin mensaje', exception?.stack);
+      Sentry.captureException(exception);
     }
 
     res.status(status).json({ statusCode: status, message });
