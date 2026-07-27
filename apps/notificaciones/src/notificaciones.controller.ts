@@ -1,6 +1,7 @@
 import { Controller, Logger } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
 import { NotificacionesService } from './notificaciones.service';
+import * as Sentry from '@sentry/node';
 
 @Controller()
 export class NotificacionesController {
@@ -13,18 +14,18 @@ export class NotificacionesController {
     try {
       this.notificacionesService.notificarPedidoCreado(data);
     } catch (err) {
-      // Un fallo aquí nunca debe tumbar el proceso: es un consumidor async.
       this.logger.error(`Error procesando evento pedido.creado: ${err}`);
+      Sentry.captureException(err); // <-- nuevo
     }
   }
 
-  // Segundo transporte (Avance 2 — RabbitMQ, cola): alerta de reabastecimiento.
   @EventPattern('stock.bajo')
   handleStockBajo(@Payload() data: { productoId: string; nombre: string; stock: number }) {
     try {
       this.notificacionesService.alertarStockBajo(data);
     } catch (err) {
       this.logger.error(`Error procesando evento stock.bajo: ${err}`);
+      Sentry.captureException(err); // <-- nuevo
     }
   }
 }
