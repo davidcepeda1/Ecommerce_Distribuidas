@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { catchError, firstValueFrom, timeout } from 'rxjs';
+import { catchError, firstValueFrom, timeout, retryWhen, timer, take, mergeMap } from 'rxjs';
 import { Pedido, EstadoPedido } from './pedido.entity';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 
@@ -30,6 +30,18 @@ export class PedidosService {
     const resultado = await firstValueFrom(
       this.productosClient.send('productos.verificarYReservarStock', dto).pipe(
         timeout(500),
+        retryWhen(errors =>
+          errors.pipe(
+            mergeMap((err, i) => {
+              if (i >= 2) {
+                throw err;
+              }
+              const delay = i === 0 ? 100 : 300;
+              this.logger.warn(`Reintento ${i + 1} tras ${delay}ms: ${err.message ?? err}`);
+              return timer(delay);
+            }),
+          ),
+        ),
         catchError((err) => {
           this.logger.error(`Fallo al contactar MS Productos: ${err.message ?? err}`);
           throw new RpcException({
