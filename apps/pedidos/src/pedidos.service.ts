@@ -41,9 +41,10 @@ export class PedidosService {
     );
 
     if (!resultado.ok) {
-      throw new RpcException({ status: 409, message: resultado.motivo ?? 'No se pudo crear el pedido' });
+      const status = resultado.codigo === 'NO_ENCONTRADO' ? 404 : 422;
+      throw new RpcException({ status, message: resultado.motivo ?? 'No se pudo crear el pedido' });
     }
-
+    
     const pedido = this.pedidoRepo.create({
       productoId: dto.productoId,
       cantidad: dto.cantidad,
