@@ -10,8 +10,8 @@
 | **Actividad asignada** | **A — Revocación de sesión JWT (logout real)** |
 | **Rama** | `exam/zmanangon09` |
 | **Tag** | `examen-zmanangon09` |
-| **Pull Request** | *(pegar enlace del PR)* |
-| **Tarjeta Kanban** | *(pegar enlace de la tarjeta)* |
+| **Pull Request** | https://github.com/davidcepeda1/Ecommerce_Distribuidas/pull/41 |
+| **Tarjeta Kanban** | [Tablero del grupo](https://github.com/users/davidcepeda1/projects/1) — columna **Hecho**. La tarjeta es el propio PR #41 añadido al Project, por eso abre la misma URL del PR; captura en `kanban-examen.png` |
 | **¿Hiciste el Paso 0?** | **No.** La base JWT ya existía del Avance 3: login en `apps/gateway/src/auth/auth.controller.ts:15`, firma del token en `auth.service.ts:19`, validación en `jwt.strategy.ts:8-13` y guard registrado como `APP_GUARD` global en `apps/gateway/src/app.module.ts:42`. Verifiqué que el login emitía token y que una ruta protegida respondía 401 sin él antes de empezar. |
 
 ---
