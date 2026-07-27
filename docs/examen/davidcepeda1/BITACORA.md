@@ -13,7 +13,7 @@
 | **Rama** | `exam/davidcepeda1` |
 | **Tag** | `examen-davidcepeda1` |
 | **Pull Request** | https://github.com/davidcepeda1/Ecommerce_Distribuidas/pull/40 |
-| **Tarjeta Kanban** | *(pendiente — la agrega David en GitHub Projects)* |
+| **Tarjeta Kanban** | https://github.com/users/davidcepeda1/projects/1/views/1 — tarjeta "Examen Final — Actividad D: Observabilidad con contexto (Sentry en Productos)", en Hecho, enlazada al PR #40 |
 | **¿Hiciste el Paso 0?** | No — Sentry ya existía inicializado en `apps/productos/src/main.ts:10` (y en los otros 3 servicios) desde el Avance 3, antes de empezar esta actividad. |
 
 ---
