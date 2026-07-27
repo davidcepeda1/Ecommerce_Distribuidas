@@ -1,0 +1,15 @@
+
+> gateway@1.0.0 test C:\Users\alejo\Documentos\7mo semestre\Distribuidas\3 Parcial\Proyecto\Ecommerce_Distribuidas\apps\gateway
+> jest
+
+PASS src/auth/jwt-auth.guard.spec.ts (6.405 s)
+  JwtAuthGuard — revocación de sesión
+    √ rechaza con 401 un token cuyo jti está revocado (9 ms)
+    √ deja pasar un token cuyo jti NO está revocado
+    √ no consulta la lista en rutas públicas (@Public)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        6.993 s, estimated 12 s
+Ran all test suites.

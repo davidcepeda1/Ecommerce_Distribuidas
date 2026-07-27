@@ -1,0 +1,27 @@
+=== 1. ANTES — ruta protegida con token valido ===
+c-75be-4b3b-acfd-2c333b99d4d7","nombre":"Cargador USB-C (demo stock bajo)","precio":"12.50","stock":3},{"id":"db052417-56cd-4c38-a53e-b9db08b3cfdc","nombre":"Producto Benchmark","precio":"9.99","stock":999799}]
+HTTP 200
+
+=== 2. LOGOUT (ruta protegida, token valido) ===
+{"mensaje":"Sesión cerrada: el token quedó revocado","expiraEnSegundos":3600}
+HTTP 201
+
+=== 3. DESPUES — MISMA peticion, MISMO token -> debe ser 401 revocado ===
+{"message":"Sesión cerrada: el token fue revocado","error":"Unauthorized","statusCode":401}
+HTTP 401
+
+=== BORDE a) logout SIN token -> 401 ===
+{"message":"Unauthorized","statusCode":401}
+HTTP 401
+
+=== BORDE b) logout DOS VECES con el mismo token -> no revienta ===
+{"message":"Sesión cerrada: el token fue revocado","error":"Unauthorized","statusCode":401}
+HTTP 401
+
+=== BORDE c) token DISTINTO y vigente (user) sigue funcionando ===
+o stock bajo)","precio":"12.50","stock":3},{"id":"db052417-56cd-4c38-a53e-b9db08b3cfdc","nombre":"Producto Benchmark","precio":"9.99","stock":999799}]
+HTTP 200
+
+=== d) token invalido -> mensaje DISTINTO al de revocado ===
+{"message":"Unauthorized","statusCode":401}
+HTTP 401
