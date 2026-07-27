@@ -10,14 +10,14 @@
 
 | | |
 |---|---|
-| **Nombre** | |
+| **Nombre** | Juan Carlos Granda Arcos |
 | **Usuario GitHub** | @Juangranda3424 |
 | **Grupo / Proyecto** | 4 |
 | **Actividad asignada** | E -	Filtro de excepciones y códigos |
 | **Rama** | `exam/Juangranda3424` |
 | **Tag** | `examen-Juangranda3424` |
-| **Pull Request** | *(enlace)* |
-| **Tarjeta Kanban** | *(enlace)* |
+| **Pull Request** | *https://github.com/davidcepeda1/Ecommerce_Distribuidas/tree/exam/Juangranda3424* |
+| **Tarjeta Kanban** | *https://github.com/davidcepeda1/Ecommerce_Distribuidas/issues/44* |
 | **¿Hiciste el Paso 0?** | No — Mi actividad no requirió el Paso 0 ya que se basa en Filtro de excepciones y códigos |
 
 ---
@@ -156,6 +156,8 @@ Mi cambio se puede reproducir levantando el proyecto y ejecutando un curl que in
 > Declarar con precisión lo que no terminaste **conserva** los puntos de C2, C3, C4 y C5. Presentar como terminado algo que no funciona los pone en riesgo todos.
 
 No se implementó la prueba automatizada para verificar el correcto funcionamiento del filtro de excepciones y códigos, lo cual es un paso importante para asegurar la calidad del código y prevenir regresiones en el futuro. Mi siguiente paso sería crear una suite de pruebas que simule diferentes escenarios de error y verifique que los códigos de estado y los mensajes devueltos al cliente sean los esperados, así como que los errores se registren correctamente en Sentry.
+
+No se corrigio demasiado de las excepciones y códigos, ya que el filtro de excepciones y códigos ya estaba implementado en el proyecto. Sin embargo, se realizaron ajustes para asegurar que los códigos de estado y los mensajes devueltos al cliente fueran consistentes y adecuados según el tipo de error que se presentara.
 
 ---
 
