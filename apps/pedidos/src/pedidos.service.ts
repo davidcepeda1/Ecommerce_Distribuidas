@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { catchError, firstValueFrom, timeout } from 'rxjs';
+import { catchError, firstValueFrom, timeout, retryWhen, timer, take, mergeMap } from 'rxjs';
 import { Pedido, EstadoPedido } from './pedido.entity';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 
@@ -29,12 +29,24 @@ export class PedidosService {
   async crear(dto: CreatePedidoDto): Promise<Pedido> {
     const resultado = await firstValueFrom(
       this.productosClient.send('productos.verificarYReservarStock', dto).pipe(
-        timeout(5000),
+        timeout(500),
+        retryWhen(errors =>
+          errors.pipe(
+            mergeMap((err, i) => {
+              if (i >= 2) {
+                throw err;
+              }
+              const delay = i === 0 ? 100 : 300;
+              this.logger.warn(`Reintento ${i + 1} tras ${delay}ms: ${err.message ?? err}`);
+              return timer(delay);
+            }),
+          ),
+        ),
         catchError((err) => {
-          this.logger.error(`Fallo al contactar MS Productos: ${err.message ?? err}`);
+          this.logger.error(`Fallo definitivo tras 2 reintentos: ${err.message ?? err}`);
           throw new RpcException({
             status: 503,
-            message: 'MS Productos no disponible: no se pudo verificar stock (acoplamiento temporal)',
+            message: 'MS Productos no disponible: no se pudo verificar stock tras reintentos (acoplamiento temporal)',
           });
         }),
       ),

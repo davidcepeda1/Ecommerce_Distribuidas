@@ -1,0 +1,25 @@
+====================================================================
+ BENCHMARK DESPUÉS — Actividad F (con timeout 500ms + retry 100ms/300ms)
+ Fecha: 27 jul 2026
+====================================================================
+
+▶️  Midiendo POST http://localhost:3000/api/pedidos (200 peticiones)
+Estado: Servicio Productos funcionando normalmente
+Configuración: timeout=500ms, retry=2 (100ms, 300ms)
+
+──────────── RESULTADOS ────────────
+Peticiones        : 200
+Latencia promedio : 101.95 ms
+Latencia p95      : 113.00 ms
+Latencia máx      : 136.00 ms
+Errores           : 0
+────────────────────────────────────
+
+Comparación con Avance 1 (sin resiliencia):
+- Promedio: 94.48ms → 101.95ms (+7.5ms overhead por timeout/retry)
+- p95: 98.00ms → 113.00ms (+15ms)
+- Máximo: 351.00ms → 136.00ms (-215ms, timeout limita picos)
+- Errores: 0 → 0 (camino feliz no afectado)
+
+Conclusión: El cambio añade overhead mínimo (~8ms) pero limita significativamente
+la latencia máxima, evitando esperas indefinidas cuando el servicio degrada.

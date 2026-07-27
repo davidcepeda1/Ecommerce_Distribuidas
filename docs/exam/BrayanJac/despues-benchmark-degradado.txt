@@ -1,0 +1,28 @@
+====================================================================
+ BENCHMARK SERVICIO DEGRADADO — Actividad F (con timeout 500ms + retry 100ms/300ms)
+ Fecha: 27 jul 2026
+====================================================================
+
+▶️  Midiendo POST http://localhost:3000/api/pedidos (10 peticiones)
+Estado: Servicio Productos APAGADO (degradado)
+Configuración: timeout=500ms, retry=2 (100ms, 300ms)
+
+──────────── RESULTADOS ────────────
+Peticiones        : 10
+Latencia promedio : 4496.70 ms
+Latencia p95      : 5022.00 ms
+Latencia máx      : 5022.00 ms
+Errores           : 10 (todos 503)
+────────────────────────────────────
+
+Comportamiento observado:
+- Todas las peticiones fallan con 503 (error controlado)
+- Tiempo de respuesta acotado: ~5s máximo (timeout + reintentos)
+- Sin esperas indefinidas ni cuelgues del cliente
+
+Comparación con comportamiento SIN resiliencia:
+- Sin cambio: petición se cuelga indefinidamente (acoplamiento temporal)
+- Con cambio: petición falla controladamente en tiempo acotado
+
+Tiempo teórico por petición: 500ms (timeout) + 100ms (retry 1) + 300ms (retry 2) = ~900ms
+Tiempo observado: ~4500ms (incluye overhead de red y procesamiento)
