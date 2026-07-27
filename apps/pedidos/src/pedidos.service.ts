@@ -43,10 +43,10 @@ export class PedidosService {
           ),
         ),
         catchError((err) => {
-          this.logger.error(`Fallo al contactar MS Productos: ${err.message ?? err}`);
+          this.logger.error(`Fallo definitivo tras 2 reintentos: ${err.message ?? err}`);
           throw new RpcException({
             status: 503,
-            message: 'MS Productos no disponible: no se pudo verificar stock (acoplamiento temporal)',
+            message: 'MS Productos no disponible: no se pudo verificar stock tras reintentos (acoplamiento temporal)',
           });
         }),
       ),
