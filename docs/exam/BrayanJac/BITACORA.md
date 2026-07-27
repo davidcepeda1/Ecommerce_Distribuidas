@@ -16,7 +16,7 @@
 | **Actividad asignada** | F — Resiliencia y medición: timeout + reintento |
 | **Rama** | `exam/BrayanJac` |
 | **Tag** | `examen-BrayanJac` |
-| **Pull Request** | *(pendiente)* |
+| **Pull Request** | https://github.com/davidcepeda1/Ecommerce_Distribuidas/pull/47 |
 | **Tarjeta Kanban** | [Tablero Kanban](https://github.com/users/davidcepeda1/projects/1) — columna **Hecho**. Captura en `kanban-brayanjac.png` |
 | **¿Hiciste el Paso 0?** | No — la base ya existía en el repositorio |
 
