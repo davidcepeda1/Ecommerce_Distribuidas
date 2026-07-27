@@ -1,0 +1,18 @@
+====================================================================
+ BENCHMARK ANTES — Actividad F (sin timeout + retry)
+ Fecha: datos del Avance 1 (sin resiliencia)
+====================================================================
+
+▶️  Midiendo POST http://localhost:3000/api/pedidos (200 peticiones)
+Estado: Servicio Productos funcionando normalmente
+
+──────────── RESULTADOS ────────────
+Peticiones        : 200
+Latencia promedio : 94.48 ms
+Latencia p95      : 98.00 ms
+Latencia máx      : 351.00 ms
+Errores           : 0
+────────────────────────────────────
+
+Nota: Sin timeout ni retry, si Productos cae la petición se cuelga indefinidamente.
+Evidencia de caída sin resiliencia en docs/prueba-caida.txt (línea 18: 503 tras espera prolongada)
