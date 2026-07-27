@@ -136,6 +136,8 @@ services:
       GRPC_PRODUCTOS_URL: ${GRPC_PRODUCTOS_URL}            # cliente gRPC (Avance 2)
       JWT_SECRET: ${JWT_SECRET}                             # Autenticación JWT (Avance 3)
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}                     # Expiración JWT (Avance 3)
+      REDIS_HOST: ${REDIS_HOST}                             # lista de tokens revocados (logout)
+      REDIS_PORT: ${REDIS_PORT}
       SENTRY_DSN: ${SENTRY_DSN}                             # Observabilidad (Avance 3)
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"                 # el sistema se prueba en http://localhost:3000
