@@ -319,9 +319,14 @@ Se integró Sentry para capturar errores y eventos relevantes en todos los micro
 - Excepciones de microservicios
 - Eventos de negocio relevantes
 
+![Error de Sentry](docs/avance3/sentry_error.png)
+
+![Error de Sentry](docs/avance3/sentry_error2.png)
+
+
 **Evidencia:**
 
-![Panel de Sentry](docs/avance3/avance3-sentry-panel.png)
+![Panel de Sentry](docs/avance3/sentry_panel.png)
 
 
 ### 🔌 Integración final

@@ -65,4 +65,11 @@ export class AppController implements OnModuleInit {
   obtenerProductoGrpc(@Param('id') id: string) {
     return firstValueFrom(this.productosGrpc.ObtenerProducto({ id }));
   }
+
+  @Public()
+  @Get('debug-sentry')
+  throwError() {
+    throw new Error('Mi primer error de prueba en Sentry');
+  }
+
 }
