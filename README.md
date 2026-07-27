@@ -302,20 +302,22 @@ Se implementó un sistema de Guards en NestJS para proteger las rutas del Gatewa
 ### 📊 Observabilidad con Sentry
 Se integró Sentry para capturar errores y eventos relevantes en todos los microservicios.
 
+> **Corrección (Examen Final, Actividad D):** esta sección decía que Sentry capturaba errores "en todos los microservicios", pero el filtro de excepciones de Productos nunca llamaba a `Sentry.captureException` — solo lo hacía Gateway, Pedidos y Notificaciones. Ese hueco se cerró en la rama `exam/davidcepeda1` ([bitácora](docs/examen/davidcepeda1/BITACORA.md)); además, ningún servicio adjuntaba tags ni contexto, así que se unificó un mismo convenio (`service`, `transport`, `request_id`) y se propaga un id de correlación entre Gateway → Pedidos → Productos → Notificaciones.
+
 **Configuración:**
 - Variable de entorno: `SENTRY_DSN` (opcional, si está vacío no se inicializa)
-- Inicialización en `main.ts` de cada microservicio
+- Inicialización en `main.ts` de cada microservicio, con `beforeSend` que redacta headers `Authorization`/`Cookie` antes de enviar cualquier evento
 - Environment: `NODE_ENV` (default: `production`)
 - `tracesSampleRate: 1.0` para capturar todos los traces
 
-**Microservicios con Sentry:**
+**Microservicios con Sentry (inicialización *y* captura real de errores):**
 - Gateway (`apps/gateway`)
 - Pedidos (`apps/pedidos`)
 - Productos (`apps/productos`)
 - Notificaciones (`apps/notificaciones`)
 
 **Qué se registra:**
-- Errores no controlados
+- Errores no controlados, con tags `service` / `transport` / `request_id` y contexto de la operación (nunca los valores del payload, solo sus claves)
 - Excepciones de microservicios
 - Eventos de negocio relevantes
 
@@ -510,4 +512,14 @@ curl http://localhost:3000/api/grpc/productos/<uuid> \
 ---
 
 ## 🏷️ Tags de entrega
-- `v1-avance1` — 2026-07-14 · `v2-avance2` — 2026-07-23 · `v3-final` — 2026-07-26
+- `v1-avance1` — 2026-07-14 · `v2-avance2` — 2026-07-23 · `v3-final` — 2026-07-26 · `examen-davidcepeda1` — 2026-07-27
+
+---
+
+### Examen final — David Gustavo Cepeda Salguero
+
+**Actividad D — Observabilidad con contexto en un microservicio** (variante: el repo ya tenía Sentry inicializado en los 4 servicios; el trabajo fue cerrar la brecha real entre esa afirmación y el código — ver corrección en la sección [Observabilidad con Sentry](#-observabilidad-con-sentry) más arriba).
+
+- **Bitácora completa:** [`docs/examen/davidcepeda1/BITACORA.md`](docs/examen/davidcepeda1/BITACORA.md)
+- **Rama:** `exam/davidcepeda1` · **Tag:** `examen-davidcepeda1`
+- **Anclaje principal:** `apps/productos/src/rpc-exception.filter.ts` (filtro ya existente, extendido — no duplicado)
