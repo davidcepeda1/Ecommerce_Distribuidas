@@ -511,5 +511,22 @@ curl http://localhost:3000/api/grpc/productos/<uuid> \
 
 ---
 
+### Examen final — Zaith Alejandro Manangón Vinueza
+
+**Actividad A — Revocación de sesión JWT (logout real).** El token emitido en el login lleva ahora un `jti`; la nueva ruta protegida `POST /auth/logout` lo registra en una lista de revocados en Redis con TTL igual a la vida restante del token, y el `JwtAuthGuard` ya existente la consulta antes de dejar pasar cada petición: un token revocado recibe **401** con un mensaje distinguible del de token inválido o expirado.
+
+- **Bitácora:** [`docs/examen/zmanangon09/BITACORA.md`](docs/examen/zmanangon09/BITACORA.md)
+- **Rama:** `exam/zmanangon09` · **Tag:** `examen-zmanangon09`
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:3000/auth/login -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}' | grep -o '"access_token":"[^"]*' | cut -d'"' -f4)
+curl -i http://localhost:3000/api/productos -H "Authorization: Bearer $TOKEN"   # 200
+curl -i -X POST http://localhost:3000/auth/logout -H "Authorization: Bearer $TOKEN"
+curl -i http://localhost:3000/api/productos -H "Authorization: Bearer $TOKEN"   # 401 revocado
+```
+
+---
+
 ## 🏷️ Tags de entrega
 - `v1-avance1` — 2026-07-14 · `v2-avance2` — 2026-07-23 · `v3-final` — 2026-07-26

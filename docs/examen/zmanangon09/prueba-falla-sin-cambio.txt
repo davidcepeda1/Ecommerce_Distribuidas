@@ -1,0 +1,25 @@
+### Prueba ejecutada contra el guard ORIGINAL de main (sin mi cambio)
+### git show main:apps/gateway/src/auth/jwt-auth.guard.ts > apps/gateway/src/auth/jwt-auth.guard.ts
+
+> gateway@1.0.0 test C:\Users\alejo\Documentos\7mo semestre\Distribuidas\3 Parcial\Proyecto\Ecommerce_Distribuidas\apps\gateway
+> jest
+FAIL src/auth/jwt-auth.guard.spec.ts
+  ● Test suite failed to run
+    [96msrc/auth/jwt-auth.guard.spec.ts[0m:[93m33[0m:[93m56[0m - [91merror[0m[90m TS2554: [0mExpected 1 arguments, but got 2.
+    [7m33[0m     const guard = new JwtAuthGuard(reflectorNoPublico, {
+    [7m  [0m [91m                                                       ~[0m
+    [7m34[0m       estaRevocado: jest.fn().mockResolvedValue(true),
+    [7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+    [7m35[0m     } as any);
+    [7m  [0m [91m~~~~~~~~~~~~[0m
+    [96msrc/auth/jwt-auth.guard.spec.ts[0m:[93m43[0m:[93m56[0m - [91merror[0m[90m TS2554: [0mExpected 1 arguments, but got 2.
+    [7m43[0m     const guard = new JwtAuthGuard(reflectorNoPublico, {
+    [7m  [0m [91m                                                       ~[0m
+    [7m44[0m       estaRevocado: jest.fn().mockResolvedValue(false),
+    [7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+    [7m45[0m     } as any);
+    [7m  [0m [91m~~~~~~~~~~~~[0m
+    [96msrc/auth/jwt-auth.guard.spec.ts[0m:[93m52[0m:[93m78[0m - [91merror[0m[90m TS2554: [0mExpected 1 arguments, but got 2.
+    [7m52[0m     const guard = new JwtAuthGuard({ getAllAndOverride: () => true } as any, {
+    [7m  [0m [91m                                                                             ~[0m
+    [7m53[0m       estaRevocado,
