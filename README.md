@@ -289,8 +289,8 @@ Se implementó un sistema de Guards en NestJS para proteger las rutas del Gatewa
 
 **Rutas protegidas:**
 - `GET /api/pedidos` — requiere autenticación (401 sin token)
-- `POST /api/pedidos` — requiere autenticación (401 sin token)
-- `GET /api/productos` — requiere autenticación (401 sin token)
+- `POST /api/pedidos` — requiere rol `admin` (401 sin token, 403 con rol incorrecto)
+- `GET /api/productos` — requiere rol `user` (401 sin token, 403 con rol incorrecto)
 - `GET /api/grpc/productos/:id` — requiere autenticación (401 sin token)
 
 **Evidencia:**
@@ -298,6 +298,8 @@ Se implementó un sistema de Guards en NestJS para proteger las rutas del Gatewa
 ![Ruta protegida sin token (401)](docs/avance3/avance3-ruta-sin-token-401.png)
 
 ![Ruta protegida con token (200)](docs/avance3/avance3-ruta-con-token-200.png)
+
+![Ruta protegida con rol incorrecto (403)](docs/avance3/avance3-ruta-con-rol-incorrecto-403.png)
 
 ### 📊 Observabilidad con Sentry
 Se integró Sentry para capturar errores y eventos relevantes en todos los microservicios.
