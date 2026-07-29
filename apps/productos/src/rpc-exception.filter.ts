@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { throwError } from 'rxjs';
+import * as Sentry from '@sentry/node';
 
 /**
  * Traduce cualquier excepción no controlada dentro de la capa de servicios
@@ -15,6 +16,11 @@ export class RpcExceptionFilter implements ExceptionFilter {
       return throwError(() => exception.getError());
     }
     this.logger.error(exception instanceof Error ? exception.stack : exception);
+    Sentry.withScope((scope) => {
+      scope.setTag('service', 'svc-productos');
+      scope.setTag('transport', 'TCP');
+      Sentry.captureException(exception);
+    });
     return throwError(() => ({ status: 500, message: 'Error interno del microservicio' }));
   }
 }

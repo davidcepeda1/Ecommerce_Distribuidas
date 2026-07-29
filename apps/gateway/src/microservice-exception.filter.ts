@@ -25,7 +25,11 @@ export class MicroserviceExceptionFilter implements ExceptionFilter {
       const grpcMsg = exception.details ?? exception.message ?? 'Error en llamada gRPC';
       if (grpcStatus >= 500) {
         this.logger.error(`gRPC ${exception.code} - ${grpcMsg}`);
-        Sentry.captureException(exception); // <-- nuevo
+        Sentry.withScope((scope) => {
+          scope.setTag('service', 'svc-gateway');
+          scope.setTag('transport', 'gRPC');
+          Sentry.captureException(exception);
+        });
       }
       return res.status(grpcStatus).json({ statusCode: grpcStatus, message: grpcMsg });
     }
@@ -35,7 +39,11 @@ export class MicroserviceExceptionFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(`${status} - ${message}`, exception?.stack);
-      Sentry.captureException(exception); // <-- nuevo
+      Sentry.withScope((scope) => {
+        scope.setTag('service', 'svc-gateway');
+        scope.setTag('transport', 'HTTP');
+        Sentry.captureException(exception);
+      });
     }
 
     res.status(status).json({ statusCode: status, message });

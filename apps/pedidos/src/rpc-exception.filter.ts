@@ -16,7 +16,11 @@ export class RpcExceptionFilter implements ExceptionFilter {
       return throwError(() => exception.getError());
     }
     this.logger.error(exception instanceof Error ? exception.stack : exception);
-    Sentry.captureException(exception);
+    Sentry.withScope((scope) => {
+      scope.setTag('service', 'svc-pedidos');
+      scope.setTag('transport', 'TCP');
+      Sentry.captureException(exception);
+    });
     return throwError(() => ({ status: 500, message: 'Error interno del microservicio' }));
   }
 }
