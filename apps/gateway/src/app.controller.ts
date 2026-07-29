@@ -3,6 +3,7 @@ import { ClientGrpc, ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CreatePedidoDto } from './dto/create-pedido.dto';
 import { Public } from './auth/decorators/public.decorator';
+import { Roles } from './auth/decorators/roles.decorator';
 
 interface ProductoResponse {
   id: string;
@@ -31,6 +32,7 @@ export class AppController implements OnModuleInit {
 
   // Camino A — síncrono: Gateway --TCP--> Pedidos --TCP--> Productos (espera respuesta).
   @Post('pedidos')
+  @Roles('admin')
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   crearPedido(@Body() dto: CreatePedidoDto) {
     return firstValueFrom(this.pedidosClient.send('pedidos.crear', dto));
@@ -50,6 +52,7 @@ export class AppController implements OnModuleInit {
   }
 
   @Get('productos')
+  @Roles('user')
   listarProductos() {
     return firstValueFrom(this.productosClient.send('productos.listar', {}));
   }
