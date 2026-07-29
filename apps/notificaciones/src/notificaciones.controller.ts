@@ -15,7 +15,11 @@ export class NotificacionesController {
       this.notificacionesService.notificarPedidoCreado(data);
     } catch (err) {
       this.logger.error(`Error procesando evento pedido.creado: ${err}`);
-      Sentry.captureException(err); // <-- nuevo
+      Sentry.withScope((scope) => {
+        scope.setTag('service', 'svc-notificaciones');
+        scope.setTag('transport', 'Redis');
+        Sentry.captureException(err);
+      });
     }
   }
 
@@ -25,7 +29,11 @@ export class NotificacionesController {
       this.notificacionesService.alertarStockBajo(data);
     } catch (err) {
       this.logger.error(`Error procesando evento stock.bajo: ${err}`);
-      Sentry.captureException(err); // <-- nuevo
+      Sentry.withScope((scope) => {
+        scope.setTag('service', 'svc-notificaciones');
+        scope.setTag('transport', 'RabbitMQ');
+        Sentry.captureException(err);
+      });
     }
   }
 }
