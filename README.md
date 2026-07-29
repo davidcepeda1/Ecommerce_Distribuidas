@@ -115,7 +115,7 @@ flowchart LR
 **Nota:** en la implementación real, `POST /api/pedidos` ejecuta *ambos* caminos en una sola operación de negocio: espera el salto síncrono a Productos (reserva de stock) y, tras confirmar, publica el evento asíncrono a Notificaciones sin esperarlo. El endpoint `POST /api/pedidos/async` existe además como variante puramente asíncrona para **medir y comparar de forma aislada** la latencia de cada camino: persiste el pedido en estado `PENDIENTE` y publica el evento — es decir, hace el **mismo trabajo local** que el camino síncrono (validación + escritura en BD + publicación); la única diferencia entre ambos es **esperar o no al downstream**, de modo que el benchmark compara asincronía y no cantidad de trabajo.
 
 ## 🧭 Metodología
-- **Kanban:** [GitHub Projects](https://github.com/users/davidcepeda1/projects/1) (capturas por avance: `docs/kanban-avance1.png`, `docs/kanban-avance2.png`).
+- **Kanban:** [GitHub Projects](https://github.com/users/davidcepeda1/projects/1) (capturas por avance: `docs/avance1/kanban-avance1.png`, `docs/avance2/kanban-avance2.png`).
 - **Ramificación:** GitHub Flow — `main` protegida, ramas `feat/…`, `fix/…`, `docs/…`, Pull Requests revisados por otro integrante, tags por avance (`v1-avance1`, `v2-avance2`, `v3-final`).
 - **Commits semánticos:** Conventional Commits (`tipo(alcance): descripción`).
 
@@ -150,33 +150,33 @@ Para hacer medible la diferencia en una red Docker local (donde un round-trip TC
 
 > Medición re-ejecutada tras igualar el trabajo de ambos caminos (`crearAsync` ahora persiste el pedido en `PENDIENTE`): la diferencia observada corresponde únicamente a la espera del downstream, no a distinta cantidad de trabajo (corrección metodológica de la retroalimentación del Avance 1).
 
-Comandos usados (ver `docs/bench-sincrono.txt` y `docs/bench-asincrono.txt`):
+Comandos usados (ver `docs/avance2/bench-sincrono.txt` y `docs/avance2/bench-asincrono.txt`):
 ```bash
-node benchmark.js http://localhost:3000/api/pedidos 200 POST '{"productoId":"<uuid>","cantidad":1}' > docs/bench-sincrono.txt
-node benchmark.js http://localhost:3000/api/pedidos/async 200 POST '{"productoId":"<uuid>","cantidad":1}' > docs/bench-asincrono.txt
+node benchmark.js http://localhost:3000/api/pedidos 200 POST '{"productoId":"<uuid>","cantidad":1}' > docs/avance2/bench-sincrono.txt
+node benchmark.js http://localhost:3000/api/pedidos/async 200 POST '{"productoId":"<uuid>","cantidad":1}' > docs/avance2/bench-asincrono.txt
 ```
 
 ### 🧨 Acoplamiento temporal
-Evidencia completa en `docs/prueba-caida.txt` (agregar capturas de pantalla equivalentes en `/docs`).
+Evidencia completa en `docs/avance3/prueba-caida.txt` (agregar capturas de pantalla equivalentes en `/docs`).
 
 **Escenario 1 — apagar `svc-productos` (downstream del camino síncrono):**
 - `POST /api/pedidos` → `503 MS Productos no disponible: no se pudo verificar stock (acoplamiento temporal)`.
 
-![Caida de Productos](docs/prueba-caida/caida.png)
+![Caida de Productos](docs/avance3/prueba-caida/caida.png)
 
 - `POST /api/pedidos/async` → `201`, responde con normalidad porque no depende de Productos.
 
-![Consumo Async de Productos](docs/prueba-caida/product-async.png)
+![Consumo Async de Productos](docs/avance3/prueba-caida/product-async.png)
 
 **Escenario 2 — apagar `svc-notificaciones` (consumidor del camino asíncrono):**
 - `POST /api/pedidos` → `201`, se crea con normalidad (Pedidos nunca esperó a Notificaciones).
 
-![Caida de Notificaciones](docs/prueba-caida/pedidos.png)
+![Caida de Notificaciones](docs/avance3/prueba-caida/pedidos.png)
 
 
 - `POST /api/pedidos/async` → `201`, el evento queda en el canal/se pierde su procesamiento, pero el emisor nunca se bloquea.
 
-![Caida de Notificaciones](docs/prueba-caida/product-async-notificacition.png)
+![Caida de Notificaciones](docs/avance3/prueba-caida/product-async-notificacition.png)
 
 
 ### 🧠 Análisis
@@ -187,7 +187,7 @@ El **acoplamiento temporal** es la dependencia de que *todos* los servicios de u
 ### 🗂️ Kanban
 [github.com/users/davidcepeda1/projects/1](https://github.com/users/davidcepeda1/projects/1)
 
-![Tablero Kanban Avance 1](docs/kanban-avance1.png)
+![Tablero Kanban Avance 1](docs/avance1/kanban-avance1.png)
 
 **Tablero alternativo en Markdown** (respaldo dentro del repo, por si GitHub Projects no está disponible):
 
@@ -218,19 +218,19 @@ message ProductoResponse { string id = 1; string nombre = 2; double precio = 3; 
 
 - **Servidor:** MS Productos es una app **híbrida** que expone TCP (Avance 1) **y** gRPC en el mismo proceso (`apps/productos/src/main.ts`). El handler está en `productos-grpc.controller.ts` (`@GrpcMethod('ProductosService','ObtenerProducto')`).
 - **Cliente:** el Gateway registra un `ClientGrpc` (`PRODUCTOS_GRPC`) y expone `GET /api/grpc/productos/:id`, que llama a Productos por gRPC con tipos fuertes derivados del `.proto`.
-- **Evidencia:** [`docs/avance2-grpc.txt`](docs/avance2-grpc.txt) — llamada exitosa (`200`) y error controlado (`404`).
+- **Evidencia:** [`docs/avance2/avance2-grpc.txt`](docs/avance2/avance2-grpc.txt) — llamada exitosa (`200`) y error controlado (`404`).
 
-![Llamada gRPC exitosa (Postman)](docs/avance2-grpc-ok.png)
-![Error gRPC controlado NOT_FOUND](docs/avance2-grpc-error.png)
+![Llamada gRPC exitosa (Postman)](docs/avance2/avance2-grpc-ok.png)
+![Error gRPC controlado NOT_FOUND](docs/avance2/avance2-grpc-error.png)
 
 ### 🐇 Segundo transporte — RabbitMQ (cola)
 Flujo **distinto** al `pedido.creado` de Redis. Cuando una reserva de stock deja el producto por **debajo del umbral** (`UMBRAL_STOCK_BAJO`, por defecto 5), MS Productos publica el evento **`stock.bajo`** en la cola durable `notificaciones_stock`; MS Notificaciones la consume y emite una alerta de reabastecimiento. El emisor **no espera** al consumidor (patrón *queue*, fire-and-forget).
 
 - MS Notificaciones es ahora híbrido: consume **Redis** (`pedido.creado`) **y RabbitMQ** (`stock.bajo`) a la vez.
 - Panel de RabbitMQ para captura: `http://localhost:15672` (guest/guest) → *Queues* → `notificaciones_stock`.
-- **Evidencia:** [`docs/avance2-rabbitmq.txt`](docs/avance2-rabbitmq.txt) — publicación y consumo del evento.
+- **Evidencia:** [`docs/avance2/avance2-rabbitmq.txt`](docs/avance2/avance2-rabbitmq.txt) — publicación y consumo del evento.
 
-![Cola notificaciones_stock en el panel de RabbitMQ](docs/avance2-rabbitmq-panel.png)
+![Cola notificaciones_stock en el panel de RabbitMQ](docs/avance2/avance2-rabbitmq-panel.png)
 
 ### 🔁 Comparación de transportes
 | Transporte | Tipo | Patrón | Uso en el proyecto |
@@ -243,14 +243,14 @@ Flujo **distinto** al `pedido.creado` de Redis. Cuando una reserva de stock deja
 **¿Cuándo conviene cada uno?** El **TCP petición-respuesta** y **gRPC** sirven cuando el llamante *necesita la respuesta ya* para continuar (validar stock, leer un producto); gRPC añade además un **contrato tipado** y binario más eficiente, ideal para comunicación interna estable entre servicios. **Redis Pub/SUB** encaja cuando uno o varios interesados reaccionan a un hecho y no importa perder algún mensaje si nadie escucha (notificaciones best-effort). **RabbitMQ (cola)** conviene cuando el mensaje **no se debe perder** y puede procesarse más tarde: la cola durable retiene el evento hasta que un consumidor lo tome, desacoplando por completo emisor y consumidor en el tiempo — por eso lo usamos para la alerta de reabastecimiento.
 
 ### 🧯 Manejo de excepciones
-- **gRPC:** el handler `ObtenerProducto` envuelve la lógica en **try/catch**; un producto inexistente se traduce a `RpcException` con código gRPC `NOT_FOUND` en vez de tumbar el servidor. El Gateway mapea el código gRPC a HTTP en `MicroserviceExceptionFilter` (`NOT_FOUND → 404`). Evidencia: `404` controlado en [`docs/avance2-grpc.txt`](docs/avance2-grpc.txt) con `svc-productos` **`Up`** después del error.
+- **gRPC:** el handler `ObtenerProducto` envuelve la lógica en **try/catch**; un producto inexistente se traduce a `RpcException` con código gRPC `NOT_FOUND` en vez de tumbar el servidor. El Gateway mapea el código gRPC a HTTP en `MicroserviceExceptionFilter` (`NOT_FOUND → 404`). Evidencia: `404` controlado en [`docs/avance2/avance2-grpc.txt`](docs/avance2/avance2-grpc.txt) con `svc-productos` **`Up`** después del error.
 - **RabbitMQ:** el consumidor `handleStockBajo` envuelve el procesamiento en try/catch: un fallo al notificar se **loguea** y no interrumpe el consumo de la cola.
 - Se mantiene la estrategia del Avance 1: `RpcExceptionFilter` (por microservicio) + `MicroserviceExceptionFilter` (Gateway) centralizan los errores en toda la aplicación.
 
 ### 🗂️ Kanban (Avance 2)
 [github.com/users/davidcepeda1/projects/1](https://github.com/users/davidcepeda1/projects/1) — tarjetas de `avance-2` (contrato `.proto`, gRPC, segundo transporte, excepciones) movidas a **Hecho**.
 
-![Tablero Kanban Avance 2](docs/kanban-avance2.png)
+![Tablero Kanban Avance 2](docs/avance2/kanban-avance2.png)
 
 ---
 
@@ -417,7 +417,7 @@ flowchart LR
 ### 🗂️ Kanban (Avance 3)
 [github.com/users/davidcepeda1/projects/1](https://github.com/users/davidcepeda1/projects/1) — tarjetas de `avance-3` (JWT, Guard, Sentry, integración final, documentación) movidas a **Hecho**.
 
-![Tablero Kanban Avance 3](docs/kanban-avance3.png)
+![Tablero Kanban Avance 3](docs/avance3/kanban-avance3.png)
 
 ---
 
